@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Job Dashboard — Muhammad Abdul Muhib</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700&family=Share+Tech+Mono&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #050912; --bg2: #0a0f20; --bg3: #0f1830;
+  --green: #00ff41; --cyan: #00eeff; --pink: #ff2d78; --amber: #ffab00; --purple: #9d4edd;
+  --text: #e8fff0; --muted: rgba(0,255,65,0.45); --border: rgba(0,255,65,0.15);
+  --card: rgba(0,10,5,0.9);
+  --saved: #378ADD; --applied: #ffab00; --interview: #9d4edd; --offer: #00ff41; --rejected: #E24B4A;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:14px;min-height:100vh}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:rgba(0,255,65,.3);border-radius:2px}
+
+/* LAYOUT */
+.app{display:grid;grid-template-rows:auto 1fr;min-height:100vh}
+header{background:rgba(0,0,0,.95);border-bottom:1px solid var(--border);padding:.9rem 1.5rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;backdrop-filter:blur(12px)}
+.logo{font-family:'Orbitron',monospace;font-size:.85rem;font-weight:700;color:var(--green);letter-spacing:.1em;text-shadow:0 0 12px var(--green)}
+.logo span{color:var(--pink)}
+.header-stats{display:flex;gap:1.5rem}
+.hstat{text-align:center}
+.hstat-num{font-family:'Orbitron',monospace;font-size:1.1rem;font-weight:700;line-height:1}
+.hstat-label{font-family:'Share Tech Mono',monospace;font-size:.58rem;color:var(--muted);letter-spacing:.1em;margin-top:2px}
+.main{display:grid;grid-template-columns:220px 1fr;min-height:0}
+
+/* SIDEBAR */
+.sidebar{background:rgba(0,0,0,.8);border-right:1px solid var(--border);padding:1rem 0;display:flex;flex-direction:column;gap:.2rem}
+.nav-item{padding:.6rem 1.2rem;font-family:'Share Tech Mono',monospace;font-size:.75rem;color:var(--muted);letter-spacing:.08em;cursor:pointer;border-left:2px solid transparent;transition:all .2s;display:flex;align-items:center;gap:.6rem}
+.nav-item:hover{color:var(--green);background:rgba(0,255,65,.04)}
+.nav-item.active{color:var(--green);border-left-color:var(--green);background:rgba(0,255,65,.06)}
+.nav-section{font-family:'Share Tech Mono',monospace;font-size:.6rem;color:rgba(0,255,65,.25);letter-spacing:.15em;padding:.8rem 1.2rem .3rem;text-transform:uppercase}
+.sidebar-footer{margin-top:auto;padding:1rem 1.2rem;font-family:'Share Tech Mono',monospace;font-size:.62rem;color:rgba(0,255,65,.2);border-top:1px solid var(--border)}
+
+/* CONTENT AREA */
+.content{overflow-y:auto;padding:1.5rem}
+.panel{display:none}
+.panel.active{display:block}
+
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:1.2rem;position:relative;transition:border-color .2s}
+.card:hover{border-color:rgba(0,255,65,.3)}
+.card-title{font-family:'Orbitron',monospace;font-size:.78rem;font-weight:700;color:var(--text);margin-bottom:1rem}
+
+/* STAT CARDS */
+.stats-row{display:grid;grid-template-columns:repeat(5,1fr);gap:.8rem;margin-bottom:1.5rem}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:1rem;text-align:center;position:relative;overflow:hidden;cursor:pointer;transition:border-color .2s}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.stat-card.saved::before{background:var(--saved)}
+.stat-card.applied::before{background:var(--applied)}
+.stat-card.interview::before{background:var(--interview)}
+.stat-card.offer::before{background:var(--offer)}
+.stat-card.rejected::before{background:var(--rejected)}
+.stat-card:hover{border-color:rgba(0,255,65,.35)}
+.stat-num{font-family:'Orbitron',monospace;font-size:1.8rem;font-weight:700;line-height:1;margin-bottom:.2rem}
+.stat-label{font-family:'Share Tech Mono',monospace;font-size:.6rem;color:var(--muted);letter-spacing:.1em}
+.stat-card.saved .stat-num{color:var(--saved)}
+.stat-card.applied .stat-num{color:var(--applied)}
+.stat-card.interview .stat-num{color:var(--interview)}
+.stat-card.offer .stat-num{color:var(--offer)}
+.stat-card.rejected .stat-num{color:var(--rejected)}
+
+/* KANBAN */
+.kanban{display:grid;grid-template-columns:repeat(5,1fr);gap:.8rem;align-items:start}
+.column{background:rgba(0,5,2,.6);border:1px solid var(--border);border-radius:4px;overflow:hidden}
+.col-header{padding:.7rem .9rem;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.col-title{font-family:'Share Tech Mono',monospace;font-size:.7rem;letter-spacing:.1em;font-weight:500}
+.col-count{font-family:'Orbitron',monospace;font-size:.7rem;background:rgba(255,255,255,.06);padding:2px 7px;border-radius:2px}
+.col-body{padding:.6rem;display:flex;flex-direction:column;gap:.5rem;min-height:80px}
+.job-chip{background:var(--card);border:1px solid var(--border);border-radius:3px;padding:.6rem .7rem;cursor:pointer;transition:all .2s;position:relative}
+.job-chip:hover{border-color:rgba(0,255,65,.4);transform:translateY(-1px)}
+.chip-title{font-size:.78rem;font-weight:500;color:var(--text);margin-bottom:.15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip-company{font-family:'Share Tech Mono',monospace;font-size:.65rem;color:var(--muted)}
+.chip-loc{font-family:'Share Tech Mono',monospace;font-size:.6rem;color:rgba(0,255,65,.25);margin-top:.2rem}
+.chip-actions{display:flex;gap:4px;margin-top:.4rem}
+.chip-btn{font-family:'Share Tech Mono',monospace;font-size:.58rem;padding:2px 6px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;border-radius:2px;transition:all .2s}
+.chip-btn:hover{color:var(--green);border-color:var(--green)}
+.chip-btn.del:hover{color:var(--pink);border-color:var(--pink)}
+.add-chip{border:1px dashed rgba(0,255,65,.15);border-radius:3px;padding:.5rem;text-align:center;cursor:pointer;font-family:'Share Tech Mono',monospace;font-size:.65rem;color:rgba(0,255,65,.25);transition:all .2s}
+.add-chip:hover{color:var(--green);border-color:rgba(0,255,65,.4)}
+
+/* PHASE BADGES */
+.phase-badge{font-family:'Share Tech Mono',monospace;font-size:.58rem;padding:2px 5px;border-radius:2px;position:absolute;top:.5rem;right:.5rem}
+.p1{background:rgba(0,255,65,.1);color:var(--green);border:1px solid rgba(0,255,65,.3)}
+.p2{background:rgba(0,238,255,.08);color:var(--cyan);border:1px solid rgba(0,238,255,.2)}
+.p3{background:rgba(157,78,221,.1);color:var(--purple);border:1px solid rgba(157,78,221,.2)}
+.p4{background:rgba(255,171,0,.08);color:var(--amber);border:1px solid rgba(255,171,0,.2)}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:500;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:#060e18;border:1px solid var(--border);border-radius:4px;padding:1.5rem;width:500px;max-width:95vw;max-height:90vh;overflow-y:auto;position:relative}
+.modal-title{font-family:'Orbitron',monospace;font-size:.85rem;font-weight:700;color:var(--green);margin-bottom:1.2rem}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin-bottom:.8rem}
+.form-group{display:flex;flex-direction:column;gap:.3rem}
+.form-group.full{grid-column:1/-1}
+label{font-family:'Share Tech Mono',monospace;font-size:.62rem;color:var(--muted);letter-spacing:.1em}
+input,select,textarea{background:rgba(0,255,65,.03);border:1px solid var(--border);color:var(--text);padding:.55rem .7rem;font-family:'Share Tech Mono',monospace;font-size:.78rem;outline:none;border-radius:2px;transition:border-color .2s;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--green)}
+input::placeholder,textarea::placeholder{color:rgba(0,255,65,.18)}
+select option{background:#060e18}
+.modal-actions{display:flex;gap:.6rem;margin-top:1.2rem}
+.btn{padding:.55rem 1.2rem;font-family:'Share Tech Mono',monospace;font-size:.72rem;letter-spacing:.08em;border:1px solid;border-radius:2px;cursor:pointer;transition:all .2s}
+.btn-primary{background:var(--green);color:#000;border-color:var(--green)}
+.btn-primary:hover{background:#00cc33}
+.btn-ghost{background:transparent;color:var(--muted);border-color:var(--border)}
+.btn-ghost:hover{color:var(--text);border-color:var(--muted)}
+.btn-danger{background:transparent;color:var(--pink);border-color:rgba(255,45,120,.3)}
+.btn-danger:hover{background:rgba(255,45,120,.1)}
+.close-btn{position:absolute;top:1rem;right:1rem;background:none;border:none;color:var(--muted);font-size:1.2rem;cursor:pointer;line-height:1}
+.close-btn:hover{color:var(--text)}
+
+/* JOB SEARCH PANEL */
+.search-phases{display:flex;flex-direction:column;gap:1.2rem}
+.phase-section{background:var(--card);border:1px solid var(--border);border-radius:4px;overflow:hidden}
+.phase-header{padding:.7rem 1rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:.7rem}
+.phase-tag{font-family:'Share Tech Mono',monospace;font-size:.62rem;padding:2px 8px;border-radius:2px}
+.phase-title{font-family:'Orbitron',monospace;font-size:.75rem;font-weight:700;color:var(--text)}
+.phase-subtitle{font-family:'Share Tech Mono',monospace;font-size:.65rem;color:var(--muted);margin-left:auto}
+.search-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:.6rem;padding:.8rem}
+.search-btn{display:flex;align-items:center;gap:.6rem;padding:.65rem .9rem;background:rgba(0,255,65,.03);border:1px solid var(--border);border-radius:3px;cursor:pointer;transition:all .2s;text-decoration:none;color:var(--text)}
+.search-btn:hover{border-color:rgba(0,255,65,.4);background:rgba(0,255,65,.06);transform:translateX(2px)}
+.search-icon{width:28px;height:28px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;flex-shrink:0;font-family:'Orbitron',monospace}
+.sb-li .search-icon{background:#0a66c2;color:#fff}
+.sb-ss .search-icon{background:#e2001a;color:#fff}
+.sb-xi .search-icon{background:#026466;color:#fff}
+.sb-in .search-icon{background:#2164f3;color:#fff}
+.sb-wwr .search-icon{background:#1a1a2e;border:1px solid var(--border);color:var(--cyan)}
+.sb-an .search-icon{background:#ff9900;color:#000}
+.search-btn-info{display:flex;flex-direction:column}
+.search-btn-name{font-size:.78rem;font-weight:500;color:var(--text)}
+.search-btn-detail{font-family:'Share Tech Mono',monospace;font-size:.62rem;color:var(--muted);margin-top:1px}
+
+/* CV TAILOR */
+.tailor-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;align-items:start}
+.tailor-left,.tailor-right{display:flex;flex-direction:column;gap:.8rem}
+.tailor-result{background:rgba(0,255,65,.03);border:1px solid rgba(0,255,65,.2);border-radius:3px;padding:1rem;font-family:'Share Tech Mono',monospace;font-size:.75rem;line-height:1.8;color:var(--text);white-space:pre-wrap;min-height:200px}
+.tailor-placeholder{color:rgba(0,255,65,.2);font-style:italic}
+.progress-bar{height:2px;background:rgba(0,255,65,.1);border-radius:1px;overflow:hidden;margin-top:.3rem}
+.progress-fill{height:100%;background:var(--green);border-radius:1px;width:0;transition:width .3s}
+
+/* NOTES PANEL */
+.notes-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.note-card{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:1rem;display:flex;flex-direction:column;gap:.5rem}
+.note-title{font-family:'Orbitron',monospace;font-size:.72rem;font-weight:700;color:var(--cyan)}
+.note-text{font-family:'Share Tech Mono',monospace;font-size:.7rem;color:rgba(232,255,240,.7);line-height:1.7}
+
+/* SECTION HEADER */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.2rem}
+.section-title{font-family:'Orbitron',monospace;font-size:.9rem;font-weight:700;color:var(--text)}
+.section-actions{display:flex;gap:.5rem}
+
+/* FILTER BAR */
+.filter-bar{display:flex;gap:.5rem;margin-bottom:1rem;flex-wrap:wrap}
+.filter-chip{font-family:'Share Tech Mono',monospace;font-size:.65rem;padding:3px 10px;border:1px solid var(--border);border-radius:2px;cursor:pointer;color:var(--muted);background:transparent;transition:all .2s}
+.filter-chip:hover,.filter-chip.active{color:var(--green);border-color:var(--green);background:rgba(0,255,65,.06)}
+
+/* TIMELINE */
+.timeline{display:flex;flex-direction:column;gap:0}
+.tl-item{display:flex;gap:.8rem;padding:.6rem 0;border-bottom:1px solid rgba(0,255,65,.06)}
+.tl-date{font-family:'Share Tech Mono',monospace;font-size:.62rem;color:var(--muted);width:70px;flex-shrink:0;padding-top:2px}
+.tl-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:4px;box-shadow:0 0 5px currentColor}
+.tl-content{flex:1}
+.tl-action{font-size:.78rem;color:var(--text)}
+.tl-company{font-family:'Share Tech Mono',monospace;font-size:.65rem;color:var(--muted)}
+
+.empty-state{text-align:center;padding:3rem 1rem;font-family:'Share Tech Mono',monospace;font-size:.75rem;color:rgba(0,255,65,.2)}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header>
+  <div class="logo">JOB<span>_</span>TRACKER <span style="font-size:.6rem;color:var(--muted);font-family:'Share Tech Mono',monospace;margin-left:.5rem">// Muhammad Abdul Muhib</span></div>
+  <div class="header-stats">
+    <div class="hstat"><div class="hstat-num" id="h-total" style="color:var(--text)">0</div><div class="hstat-label">TOTAL</div></div>
+    <div class="hstat"><div class="hstat-num" id="h-applied" style="color:var(--amber)">0</div><div class="hstat-label">APPLIED</div></div>
+    <div class="hstat"><div class="hstat-num" id="h-interview" style="color:var(--purple)">0</div><div class="hstat-label">INTERVIEWS</div></div>
+    <div class="hstat"><div class="hstat-num" id="h-offer" style="color:var(--green)">0</div><div class="hstat-label">OFFERS</div></div>
+    <div class="hstat"><div class="hstat-num" id="h-rate" style="color:var(--cyan)">0%</div><div class="hstat-label">REPLY RATE</div></div>
+  </div>
+</header>
+
+<div class="main">
+  <nav class="sidebar">
+    <div class="nav-section">TRACKER</div>
+    <div class="nav-item active" onclick="showPanel('board')">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="6" height="14" rx="1"/><rect x="9" y="1" width="6" height="9" rx="1"/></svg>
+      Kanban Board
+    </div>
+    <div class="nav-item" onclick="showPanel('list')">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="2" width="14" height="2" rx="1"/><rect x="1" y="7" width="14" height="2" rx="1"/><rect x="1" y="12" width="14" height="2" rx="1"/></svg>
+      All Jobs
+    </div>
+    <div class="nav-item" onclick="showPanel('timeline')">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><circle cx="3" cy="4" r="2"/><rect x="7" y="3" width="8" height="2" rx="1"/><circle cx="3" cy="12" r="2"/><rect x="7" y="11" width="8" height="2" rx="1"/></svg>
+      Activity Log
+    </div>
+
+    <div class="nav-section">TOOLS</div>
+    <div class="nav-item" onclick="showPanel('search')">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="6" r="4"/><path d="M10 10l4 4"/></svg>
+      Job Search
+    </div>
+    <div class="nav-item" onclick="showPanel('tailor')">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M2 2h12v2H2zM2 7h8v2H2zM2 12h5v2H2z"/><path d="M11 10l4 4-1.5 1.5L9.5 11.5z" fill="currentColor"/></svg>
+      AI CV Tailor
+    </div>
+    <div class="nav-item" onclick="showPanel('cover')">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M2 1h12a1 1 0 011 1v12a1 1 0 01-1 1H2a1 1 0 01-1-1V2a1 1 0 011-1zm1 2v10h10V3H3zm1 2h8v1H4zm0 3h8v1H4zm0 3h5v1H4z"/></svg>
+      Cover Letter
+    </div>
+    <div class="nav-item" onclick="showPanel('tips')">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="7" y="7" width="2" height="5" rx="1"/><circle cx="8" cy="5" r="1"/></svg>
+      Tips & Notes
+    </div>
+
+    <div class="sidebar-footer">v1.0 · Data saved locally<br>in your browser</div>
+  </nav>
+
+  <main class="content">
+
+    <!-- KANBAN BOARD -->
+    <div class="panel active" id="panel-board">
+      <div class="section-header">
+        <div class="section-title">Kanban Board</div>
+        <div class="section-actions">
+          <button class="btn btn-primary" onclick="openAddModal()">+ Add Job</button>
+        </div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card saved" onclick="filterByStatus('saved')"><div class="stat-num" id="s-saved">0</div><div class="stat-label">SAVED</div></div>
+        <div class="stat-card applied" onclick="filterByStatus('applied')"><div class="stat-num" id="s-applied">0</div><div class="stat-label">APPLIED</div></div>
+        <div class="stat-card interview" onclick="filterByStatus('interview')"><div class="stat-num" id="s-interview">0</div><div class="stat-label">INTERVIEW</div></div>
+        <div class="stat-card offer" onclick="filterByStatus('offer')"><div class="stat-num" id="s-offer">0</div><div class="stat-label">OFFER</div></div>
+        <div class="stat-card rejected" onclick="filterByStatus('rejected')"><div class="stat-num" id="s-rejected">0</div><div class="stat-label">REJECTED</div></div>
+      </div>
+      <div class="kanban">
+        <div class="column">
+          <div class="col-header"><span class="col-title" style="color:var(--saved)">SAVED</span><span class="col-count" id="c-saved">0</span></div>
+          <div class="col-body" id="col-saved"><div class="add-chip" onclick="openAddModal('saved')">+ Add job</div></div>
+        </div>
+        <div class="column">
+          <div class="col-header"><span class="col-title" style="color:var(--applied)">APPLIED</span><span class="col-count" id="c-applied">0</span></div>
+          <div class="col-body" id="col-applied"><div class="add-chip" onclick="openAddModal('applied')">+ Add job</div></div>
+        </div>
+        <div class="column">
+          <div class="col-header"><span class="col-title" style="color:var(--interview)">INTERVIEW</span><span class="col-count" id="c-interview">0</span></div>
+          <div class="col-body" id="col-interview"><div class="add-chip" onclick="openAddModal('interview')">+ Add job</div></div>
+        </div>
+        <div class="column">
+          <div class="col-header"><span class="col-title" style="color:var(--offer)">OFFER</span><span class="col-count" id="c-offer">0</span></div>
+          <div class="col-body" id="col-offer"><div class="add-chip" onclick="openAddModal('offer')">+ Add job</div></div>
+        </div>
+        <div class="column">
+          <div class="col-header"><span class="col-title" style="color:var(--rejected)">REJECTED</span><span class="col-count" id="c-rejected">0</span></div>
+          <div class="col-body" id="col-rejected"><div class="add-chip" onclick="openAddModal('rejected')">+ Add job</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALL JOBS LIST -->
+    <div class="panel" id="panel-list">
+      <div class="section-header">
+        <div class="section-title">All Jobs</div>
+        <button class="btn btn-primary" onclick="openAddModal()">+ Add Job</button>
+      </div>
+      <div class="filter-bar" id="list-filters">
+        <button class="filter-chip active" onclick="filterList('all',this)">All</button>
+        <button class="filter-chip" onclick="filterList('saved',this)">Saved</button>
+        <button class="filter-chip" onclick="filterList('applied',this)">Applied</button>
+        <button class="filter-chip" onclick="filterList('interview',this)">Interview</button>
+        <button class="filter-chip" onclick="filterList('offer',this)">Offer</button>
+        <button class="filter-chip" onclick="filterList('rejected',this)">Rejected</button>
+        <button class="filter-chip" onclick="filterList('p1',this)">Nürnberg</button>
+        <button class="filter-chip" onclick="filterList('p2',this)">Region</button>
+        <button class="filter-chip" onclick="filterList('p3',this)">Germany</button>
+        <button class="filter-chip" onclick="filterList('p4',this)">Remote</button>
+      </div>
+      <div id="jobs-list-view"></div>
+    </div>
+
+    <!-- ACTIVITY LOG -->
+    <div class="panel" id="panel-timeline">
+      <div class="section-header"><div class="section-title">Activity Log</div></div>
+      <div class="timeline" id="timeline-view">
+        <div class="empty-state">No activity yet. Start adding jobs!</div>
+      </div>
+    </div>
+
+    <!-- JOB SEARCH -->
+    <div class="panel" id="panel-search">
+      <div class="section-header"><div class="section-title">Job Search Links</div></div>
+      <div class="search-phases">
+
+        <div class="phase-section">
+          <div class="phase-header">
+            <span class="phase-tag p1">Phase 1</span>
+            <span class="phase-title">Nürnberg & Erlangen</span>
+            <span class="phase-subtitle">0–30km · primary target</span>
+          </div>
+          <div class="search-grid">
+            <a href="https://www.linkedin.com/jobs/search/?keywords=Python+AI+Engineer&location=N%C3%BCrnberg%2C+Bavaria%2C+Germany" target="_blank" class="search-btn sb-li"><div class="search-icon">Li</div><div class="search-btn-info"><div class="search-btn-name">LinkedIn</div><div class="search-btn-detail">Python AI · Nürnberg</div></div></a>
+            <a href="https://www.linkedin.com/jobs/search/?keywords=Machine+Learning+Engineer&location=Erlangen%2C+Bavaria%2C+Germany" target="_blank" class="search-btn sb-li"><div class="search-icon">Li</div><div class="search-btn-info"><div class="search-btn-name">LinkedIn</div><div class="search-btn-detail">ML Engineer · Erlangen</div></div></a>
+            <a href="https://www.stepstone.de/jobs/python-entwickler/in-nuernberg.html" target="_blank" class="search-btn sb-ss"><div class="search-icon">SS</div><div class="search-btn-info"><div class="search-btn-name">StepStone</div><div class="search-btn-detail">Python Dev · Nürnberg</div></div></a>
+            <a href="https://www.stepstone.de/jobs/machine-learning/in-nuernberg.html" target="_blank" class="search-btn sb-ss"><div class="search-icon">SS</div><div class="search-btn-info"><div class="search-btn-name">StepStone</div><div class="search-btn-detail">Machine Learning · NUE</div></div></a>
+            <a href="https://www.xing.com/jobs/search?q=Python+Developer&location=N%C3%BCrnberg&radius=30" target="_blank" class="search-btn sb-xi"><div class="search-icon">Xi</div><div class="search-btn-info"><div class="search-btn-name">XING</div><div class="search-btn-detail">Python · Nürnberg 30km</div></div></a>
+            <a href="https://de.indeed.com/jobs?q=AI+Engineer+Python&l=N%C3%BCrnberg&radius=25" target="_blank" class="search-btn sb-in"><div class="search-icon">In</div><div class="search-btn-info"><div class="search-btn-name">Indeed.de</div><div class="search-btn-detail">AI Engineer · Nürnberg</div></div></a>
+          </div>
+        </div>
+
+        <div class="phase-section">
+          <div class="phase-header">
+            <span class="phase-tag p2">Phase 2</span>
+            <span class="phase-title">Bavaria Region</span>
+            <span class="phase-subtitle">30–170km · Munich, Ingolstadt, Regensburg, Augsburg</span>
+          </div>
+          <div class="search-grid">
+            <a href="https://www.linkedin.com/jobs/search/?keywords=Python+Machine+Learning&location=Munich%2C+Bavaria%2C+Germany" target="_blank" class="search-btn sb-li"><div class="search-icon">Li</div><div class="search-btn-info"><div class="search-btn-name">LinkedIn</div><div class="search-btn-detail">Python ML · Munich</div></div></a>
+            <a href="https://www.linkedin.com/jobs/search/?keywords=AI+Engineer&location=Bavaria%2C+Germany" target="_blank" class="search-btn sb-li"><div class="search-icon">Li</div><div class="search-btn-info"><div class="search-btn-name">LinkedIn</div><div class="search-btn-detail">AI Engineer · Bavaria</div></div></a>
+            <a href="https://www.stepstone.de/jobs/machine-learning-engineer/in-muenchen.html" target="_blank" class="search-btn sb-ss"><div class="search-icon">SS</div><div class="search-btn-info"><div class="search-btn-name">StepStone</div><div class="search-btn-detail">ML Engineer · Munich</div></div></a>
+            <a href="https://www.xing.com/jobs/search?q=Python+AI&location=Bayern&radius=100" target="_blank" class="search-btn sb-xi"><div class="search-icon">Xi</div><div class="search-btn-info"><div class="search-btn-name">XING</div><div class="search-btn-detail">Python AI · Bayern</div></div></a>
+            <a href="https://de.indeed.com/jobs?q=LLM+Engineer&l=Bayern" target="_blank" class="search-btn sb-in"><div class="search-icon">In</div><div class="search-btn-info"><div class="search-btn-name">Indeed.de</div><div class="search-btn-detail">LLM Engineer · Bayern</div></div></a>
+            <a href="https://www.linkedin.com/jobs/search/?keywords=Django+FastAPI+Developer&location=Ingolstadt%2C+Bavaria" target="_blank" class="search-btn sb-li"><div class="search-icon">Li</div><div class="search-btn-info"><div class="search-btn-name">LinkedIn</div><div class="search-btn-detail">Django/FastAPI · Ingolstadt</div></div></a>
+          </div>
+        </div>
+
+        <div class="phase-section">
+          <div class="phase-header">
+            <span class="phase-tag p3">Phase 3</span>
+            <span class="phase-title">All Germany · Hybrid/Homeoffice</span>
+            <span class="phase-subtitle">Berlin, Hamburg, Frankfurt, Cologne</span>
+          </div>
+          <div class="search-grid">
+            <a href="https://www.linkedin.com/jobs/search/?keywords=Python+AI+Engineer&location=Germany&f_WT=2" target="_blank" class="search-btn sb-li"><div class="search-icon">Li</div><div class="search-btn-info"><div class="search-btn-name">LinkedIn</div><div class="search-btn-detail">AI Engineer · DE Remote</div></div></a>
+            <a href="https://www.linkedin.com/jobs/search/?keywords=LLM+Engineer+Python&location=Germany" target="_blank" class="search-btn sb-li"><div class="search-icon">Li</div><div class="search-btn-info"><div class="search-btn-name">LinkedIn</div><div class="search-btn-detail">LLM Engineer · Germany</div></div></a>
+            <a href="https://www.stepstone.de/jobs/ki-ingenieur/in-deutschland.html" target="_blank" class="search-btn sb-ss"><div class="search-icon">SS</div><div class="search-btn-info"><div class="search-btn-name">StepStone</div><div class="search-btn-detail">KI-Ingenieur · Deutschland</div></div></a>
+            <a href="https://www.xing.com/jobs/search?q=Machine+Learning+Engineer&location=Deutschland&homeoffice=true" target="_blank" class="search-btn sb-xi"><div class="search-icon">Xi</div><div class="search-btn-info"><div class="search-btn-name">XING</div><div class="search-btn-detail">ML Engineer · Homeoffice</div></div></a>
+            <a href="https://de.indeed.com/jobs?q=Python+AI&l=Deutschland&remotejob=032b3046-06a3-4876-8dfd-474eb5e7ed11" target="_blank" class="search-btn sb-in"><div class="search-icon">In</div><div class="search-btn-info"><div class="search-btn-name">Indeed.de</div><div class="search-btn-detail">Python AI · Remote DE</div></div></a>
+            <a href="https://www.linkedin.com/jobs/search/?keywords=Scrapy+Python+Engineer&location=Germany" target="_blank" class="search-btn sb-li"><div class="search-icon">Li</div><div class="search-btn-info"><div class="search-btn-name">LinkedIn</div><div class="search-btn-detail">Scrapy/Zyte · Germany</div></div></a>
+          </div>
+        </div>
+
+        <div class="phase-section">
+          <div class="phase-header">
+            <span class="phase-tag p4">Phase 4</span>
+            <span class="phase-title">International Remote</span>
+            <span class="phase-subtitle">UK, Ireland, Netherlands, US, Canada</span>
+          </div>
+          <div class="search-grid">
+            <a href="https://www.linkedin.com/jobs/search/?keywords=Python+AI+Engineer&location=Worldwide&f_WT=2" target="_blank" class="search-btn sb-li"><div class="search-icon">Li</div><div class="search-btn-info"><div class="search-btn-name">LinkedIn</div><div class="search-btn-detail">AI Engineer · Worldwide Remote</div></div></a>
+            <a href="https://weworkremotely.com/remote-jobs/search?term=python+ai" target="_blank" class="search-btn sb-wwr"><div class="search-icon">WR</div><div class="search-btn-info"><div class="search-btn-name">We Work Remotely</div><div class="search-btn-detail">Python AI · Remote</div></div></a>
+            <a href="https://www.linkedin.com/jobs/search/?keywords=LangChain+LLM+Engineer&f_WT=2" target="_blank" class="search-btn sb-li"><div class="search-icon">Li</div><div class="search-btn-info"><div class="search-btn-name">LinkedIn</div><div class="search-btn-detail">LangChain/LLM · Remote</div></div></a>
+            <a href="https://www.linkedin.com/jobs/search/?keywords=Python+Django+FastAPI&location=United+Kingdom&f_WT=2" target="_blank" class="search-btn sb-li"><div class="search-icon">Li</div><div class="search-btn-info"><div class="search-btn-name">LinkedIn</div><div class="search-btn-detail">Django/FastAPI · UK Remote</div></div></a>
+            <a href="https://www.linkedin.com/jobs/search/?keywords=Machine+Learning+Engineer&location=Netherlands&f_WT=2" target="_blank" class="search-btn sb-li"><div class="search-icon">Li</div><div class="search-btn-info"><div class="search-btn-name">LinkedIn</div><div class="search-btn-detail">ML Engineer · Netherlands</div></div></a>
+            <a href="https://www.linkedin.com/jobs/search/?keywords=Python+AI+Engineer&location=Ireland" target="_blank" class="search-btn sb-li"><div class="search-icon">Li</div><div class="search-btn-info"><div class="search-btn-name">LinkedIn</div><div class="search-btn-detail">AI Engineer · Ireland</div></div></a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- AI CV TAILOR -->
+    <div class="panel" id="panel-tailor">
+      <div class="section-header"><div class="section-title">AI CV Tailor</div></div>
+      <p style="font-family:'Share Tech Mono',monospace;font-size:.72rem;color:var(--muted);margin-bottom:1.2rem">Paste a job description → AI rewrites your CV bullet points to match it perfectly.</p>
+      <div class="tailor-grid">
+        <div class="tailor-left">
+          <div class="card">
+            <div class="card-title">Job Description</div>
+            <textarea id="jd-input" rows="12" placeholder="Paste the full job description here...&#10;&#10;Example:&#10;We are looking for a Senior Python Developer&#10;with experience in Django, FastAPI, and ML..."></textarea>
+            <div style="margin-top:.6rem;display:flex;gap:.5rem;align-items:center">
+              <input id="job-title-input" placeholder="Job title (optional)" style="flex:1">
+              <button class="btn btn-primary" onclick="tailorCV('tailor')" id="tailor-btn">Tailor CV →</button>
+              <button class="btn" onclick="tailorCV('score')" id="score-btn" style="background:transparent;color:var(--purple);border-color:var(--purple)">ATS Score →</button>
+            </div>
+            <div class="progress-bar" style="margin-top:.5rem"><div class="progress-fill" id="tailor-progress"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-title" style="color:var(--cyan)">Your Profile Snapshot</div>
+            <div style="font-family:'Share Tech Mono',monospace;font-size:.68rem;color:var(--muted);line-height:1.8">
+              <div>▸ MSc AI · FAU Erlangen-Nürnberg (2025–)</div>
+              <div>▸ BSc CS · COMSATS (2021)</div>
+              <div>▸ Tech Support Engineer · Zyte Ireland (2025–)</div>
+              <div>▸ Senior Software Engineer · ILI.DIGITAL (2023–)</div>
+              <div>▸ Python, Django, FastAPI, Flask, C#/.NET</div>
+              <div>▸ LLMs, LangChain, FAISS, Scikit-learn, YOLO</div>
+              <div>▸ Docker, Kubernetes, AWS, CI/CD, PostgreSQL</div>
+              <div>▸ Scrapy, BeautifulSoup, Selenium</div>
+            </div>
+          </div>
+        </div>
+        <div class="tailor-right">
+          <div class="card" style="height:100%">
+            <div class="card-title" style="color:var(--green)">Tailored CV Output</div>
+            <div class="tailor-result" id="tailor-result"><span class="tailor-placeholder">Your tailored CV bullets will appear here after you paste a job description and click "Tailor CV →"</span></div>
+            <div style="margin-top:.8rem;display:flex;gap:.5rem">
+              <button class="btn btn-ghost" onclick="copyTailored()" id="copy-btn" style="display:none">Copy Output</button>
+              <button class="btn btn-ghost" onclick="saveTailoredJob()" id="save-tailor-btn" style="display:none">Save as Job →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TIPS & NOTES -->
+    <div class="panel" id="panel-tips">
+      <div class="section-header"><div class="section-title">Tips & Strategy Notes</div></div>
+      <div class="notes-grid">
+        <div class="note-card"><div class="note-title">German CV Format</div><div class="note-text">German employers expect a "Lebenslauf" — photo optional but common, reverse chronological, include nationality & birth date. Keep it max 2 pages. Include a professional photo.</div></div>
+        <div class="note-card"><div class="note-title">Anschreiben (Cover Letter)</div><div class="note-text">Always write a specific cover letter in Germany. Address the hiring manager by name if possible. Start with why you want THIS company, not just the role. Keep it to 1 page.</div></div>
+        <div class="note-card"><div class="note-title">XING Profile</div><div class="note-text">XING is LinkedIn's German equivalent. German recruiters use it heavily. Keep it fully updated in both German and English. Premium subscription worth it for job search.</div></div>
+        <div class="note-card"><div class="note-title">Your Key Selling Points</div><div class="note-text">▸ MSc AI at FAU (top German uni) ▸ Already in Germany (no visa needed) ▸ LLM/LangChain — extremely in demand ▸ 5+ years production experience ▸ Working at EU company (Zyte)</div></div>
+        <div class="note-card"><div class="note-title">Reply Rate Benchmarks</div><div class="note-text">Germany: expect 20–40% response rate on good applications. Apply quality over quantity — 5 tailored applications beat 50 generic ones. Follow up after 2 weeks if no response.</div></div>
+        <div class="note-card"><div class="note-title">Interview Tips (DE)</div><div class="note-text">German interviews are formal. Research the company deeply. Prepare concrete examples (STAR method). Punctuality is critical — arrive 5 min early. Salary: research Glassdoor.de first.</div></div>
+        <div class="note-card"><div class="note-title">Target Employers (NUE)</div><div class="note-text">DATEV, Siemens Healthineers, adidas (Herzogenaurach), GfK/NIQ, Schaeffler, Leoni, Diehl Group, Brose, Valeo — all in Nürnberg metro area and actively hiring tech talent.</div></div>
+        <div class="note-card"><div class="note-title">Salary Ranges (Germany)</div><div class="note-text">Senior Python Dev: €65k–€90k · ML Engineer: €70k–€100k · AI/LLM Specialist: €80k–€110k · Nürnberg typically 10–15% less than Munich. Negotiate — initial offer is rarely final.</div></div>
+      </div>
+    </div>
+
+    <!-- COVER LETTER -->
+    <div class="panel" id="panel-cover">
+      <div class="section-header"><div class="section-title">Cover Letter Drafter</div></div>
+      <p style="font-family:'Share Tech Mono',monospace;font-size:.72rem;color:var(--muted);margin-bottom:1.2rem">Fill in the details → Claude drafts a tailored, professional cover letter in seconds.</p>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;align-items:start">
+
+        <div style="display:flex;flex-direction:column;gap:.8rem">
+          <div class="card">
+            <div class="card-title">Job Details</div>
+            <div class="form-group" style="margin-bottom:.7rem"><label>COMPANY NAME *</label><input id="cl-company" placeholder="e.g. DATEV GmbH, Siemens AG"></div>
+            <div class="form-group" style="margin-bottom:.7rem"><label>JOB TITLE *</label><input id="cl-title" placeholder="e.g. Senior Python Developer"></div>
+            <div class="form-group" style="margin-bottom:.7rem"><label>HIRING MANAGER (optional)</label><input id="cl-manager" placeholder="e.g. Dr. Anna Müller (or leave blank)"></div>
+            <div class="form-group" style="margin-bottom:.7rem"><label>JOB DESCRIPTION *</label><textarea id="cl-jd" rows="7" placeholder="Paste the job description here..."></textarea></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Style Options</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem">
+              <div class="form-group"><label>LANGUAGE</label>
+                <select id="cl-lang">
+                  <option value="english">English</option>
+                  <option value="german">German (Deutsch)</option>
+                </select>
+              </div>
+              <div class="form-group"><label>TONE</label>
+                <select id="cl-tone">
+                  <option value="professional">Professional</option>
+                  <option value="enthusiastic">Enthusiastic</option>
+                  <option value="formal">Formal (German style)</option>
+                  <option value="concise">Concise & direct</option>
+                </select>
+              </div>
+              <div class="form-group"><label>LENGTH</label>
+                <select id="cl-length">
+                  <option value="standard">Standard (3 paragraphs)</option>
+                  <option value="short">Short (2 paragraphs)</option>
+                  <option value="detailed">Detailed (4 paragraphs)</option>
+                </select>
+              </div>
+              <div class="form-group"><label>FOCUS</label>
+                <select id="cl-focus">
+                  <option value="ai_ml">AI / ML expertise</option>
+                  <option value="backend">Backend engineering</option>
+                  <option value="scraping">Web scraping / Zyte</option>
+                  <option value="leadership">Leadership & mentoring</option>
+                  <option value="balanced">Balanced overview</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group" style="margin-top:.7rem"><label>SPECIFIC POINT TO EMPHASISE (optional)</label><input id="cl-emphasis" placeholder="e.g. My MSc AI at FAU and LangChain experience"></div>
+          </div>
+
+          <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+            <button class="btn btn-primary" onclick="draftCoverLetter()" id="cl-btn">Draft Cover Letter →</button>
+            <button class="btn" onclick="draftCoverLetter('anschreiben')" id="cl-de-btn" style="background:transparent;color:var(--amber);border-color:var(--amber)">German Anschreiben →</button>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="cl-progress"></div></div>
+
+          <div class="card" style="background:rgba(0,238,255,.03);border-color:rgba(0,238,255,.15)">
+            <div class="card-title" style="color:var(--cyan);font-size:.72rem">Quick-Fill from Saved Jobs</div>
+            <div id="cl-job-pills" style="display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.3rem">
+              <span style="font-family:'Share Tech Mono',monospace;font-size:.65rem;color:var(--muted)">Add jobs to your board first, then click here to auto-fill.</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:.8rem">
+          <div class="card" style="min-height:420px">
+            <div class="card-title" style="color:var(--green)">Generated Cover Letter</div>
+            <div id="cl-result" class="tailor-result"><span class="tailor-placeholder">Your cover letter will appear here. Fill in the company name, job title, and paste the job description, then click "Draft Cover Letter →"</span></div>
+            <div style="margin-top:.8rem;display:flex;gap:.5rem;flex-wrap:wrap">
+              <button class="btn btn-ghost" onclick="copyCL()" id="cl-copy-btn" style="display:none">Copy Letter</button>
+              <button class="btn btn-ghost" onclick="downloadCL()" id="cl-dl-btn" style="display:none">Download .txt</button>
+              <button class="btn btn-ghost" onclick="regenerateCL()" id="cl-regen-btn" style="display:none;color:var(--purple);border-color:var(--purple)">Regenerate</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title" style="font-size:.72rem;color:var(--amber)">German Cover Letter Rules (Anschreiben)</div>
+            <div style="font-family:'Share Tech Mono',monospace;font-size:.67rem;color:var(--muted);line-height:1.8">
+              <div>▸ Your address top-left, company address below</div>
+              <div>▸ Date: Nürnberg, den [date]</div>
+              <div>▸ Subject line in bold: Bewerbung als [role]</div>
+              <div>▸ Salutation: Sehr geehrte/r Frau/Herr [name]</div>
+              <div>▸ 3 paragraphs: why this company, what you offer, call to action</div>
+              <div>▸ Closing: Mit freundlichen Grüßen</div>
+              <div>▸ Max 1 page, formal tone, no "I" at start of letter</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+</div>
+</div>
+
+<!-- ADD/EDIT JOB MODAL -->
+<div class="modal-overlay" id="job-modal">
+  <div class="modal">
+    <button class="close-btn" onclick="closeModal()">✕</button>
+    <div class="modal-title" id="modal-title">Add New Job</div>
+    <div class="form-row">
+      <div class="form-group"><label>JOB TITLE *</label><input id="f-title" placeholder="e.g. Senior Python Developer"></div>
+      <div class="form-group"><label>COMPANY *</label><input id="f-company" placeholder="e.g. DATEV GmbH"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>LOCATION</label><input id="f-location" placeholder="e.g. Nürnberg, Germany"></div>
+      <div class="form-group"><label>PHASE</label>
+        <select id="f-phase">
+          <option value="p1">Phase 1 — Nürnberg/Erlangen</option>
+          <option value="p2">Phase 2 — Bavaria Region</option>
+          <option value="p3">Phase 3 — Germany Remote</option>
+          <option value="p4">Phase 4 — International Remote</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>STATUS</label>
+        <select id="f-status">
+          <option value="saved">Saved</option>
+          <option value="applied">Applied</option>
+          <option value="interview">Interview</option>
+          <option value="offer">Offer</option>
+          <option value="rejected">Rejected</option>
+        </select>
+      </div>
+      <div class="form-group"><label>APPLIED DATE</label><input id="f-date" type="date"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group full"><label>JOB URL</label><input id="f-url" placeholder="https://..."></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group full"><label>SALARY (OPTIONAL)</label><input id="f-salary" placeholder="e.g. €70,000–€85,000"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group full"><label>NOTES</label><textarea id="f-notes" rows="3" placeholder="Interview notes, contact name, deadline..."></textarea></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="saveJob()" id="save-btn">Save Job</button>
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-danger" onclick="deleteJob()" id="delete-btn" style="display:none;margin-left:auto">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let jobs = [];
+let editingId = null;
+let listFilter = 'all';
+const log = [];
+
+const MUHIB_CV = `Muhammad Abdul Muhib — Senior AI/ML Engineer
+Location: Nürnberg, Germany | Email: abdulmuhib44@gmail.com | Phone: +49 163 2558052
+
+CURRENT ROLE: Technical Support Engineer, Zyte (Ireland, Remote) — Jul 2025–present
+- Technical assistance for Zyte API, Smart Proxy Manager, Scrapy Cloud
+- Resolving complex scraping, proxy, and anti-bot challenges
+
+PREVIOUS: Senior Software Engineer, ILI.DIGITAL (2023–present)
+- Django, FastAPI, C#/.NET, scalable APIs, enterprise solutions, agile teams
+
+Lead Python Developer (Part-time), Avento Solutions (2019–2025)
+- Django, Flask, REST APIs, BeautifulSoup, Scrapy, third-party integrations
+
+Scraping & Django Team Lead, Expert System Solution (2022–2023)
+- Led scraping team, Scrapy/Selenium/BeautifulSoup, data pipelines, mentoring
+
+Data Scientist, Disruptive Effects (2021–2022)
+- Pandas, Scikit-learn, YOLO, predictive models, AWS, REST APIs
+
+AI Intern, AMCO IT Systems (2021)
+- Facial recognition system using deep learning and transfer learning
+
+EDUCATION:
+MSc Artificial Intelligence, Friedrich-Alexander University Erlangen-Nürnberg (2025–present)
+BSc Computer Science, COMSATS University Islamabad (2017–2021)
+
+SKILLS:
+AI/ML: Python, Machine Learning, Deep Learning, LLMs/GPT, LangChain, FAISS, Vector DBs, Computer Vision, NLP, Scikit-learn, YOLO, Pandas, RAG pipelines
+Backend: Django, FastAPI, Flask, C#/.NET, REST APIs, Microservices, Celery, RabbitMQ, Kafka
+Data/DB: PostgreSQL, MongoDB, Redis, SQL, Scrapy, BeautifulSoup, Selenium
+DevOps: Docker, Kubernetes, AWS, CI/CD, Git, Linux`;
+
+function load() {
+  try { jobs = JSON.parse(localStorage.getItem('muhib_jobs') || '[]'); } catch(e) { jobs = []; }
+}
+function save() { localStorage.setItem('muhib_jobs', JSON.stringify(jobs)); }
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+function statusColor(s) {
+  return {saved:'var(--saved)',applied:'var(--applied)',interview:'var(--interview)',offer:'var(--offer)',rejected:'var(--rejected)'}[s]||'var(--muted)';
+}
+function phaseLabel(p) {
+  return {p1:'NUE',p2:'BAV',p3:'DE',p4:'INT'}[p]||p;
+}
+
+function showPanel(id) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if(id==='board') renderBoard();
+  if(id==='list') renderList();
+  if(id==='timeline') renderTimeline();
+}
+
+function renderStats() {
+  const counts = {saved:0,applied:0,interview:0,offer:0,rejected:0};
+  jobs.forEach(j=>{ if(counts[j.status]!==undefined) counts[j.status]++; });
+  ['saved','applied','interview','offer','rejected'].forEach(s=>{
+    document.getElementById('s-'+s).textContent = counts[s];
+    document.getElementById('c-'+s).textContent = counts[s];
+  });
+  const total = jobs.length;
+  const replied = counts.applied + counts.interview + counts.offer + counts.rejected;
+  const replyRate = replied > 0 ? Math.round(((counts.interview+counts.offer)/replied)*100) : 0;
+  document.getElementById('h-total').textContent = total;
+  document.getElementById('h-applied').textContent = counts.applied;
+  document.getElementById('h-interview').textContent = counts.interview;
+  document.getElementById('h-offer').textContent = counts.offer;
+  document.getElementById('h-rate').textContent = replyRate + '%';
+}
+
+function renderBoard() {
+  renderStats();
+  ['saved','applied','interview','offer','rejected'].forEach(status=>{
+    const col = document.getElementById('col-'+status);
+    const filtered = jobs.filter(j=>j.status===status);
+    col.innerHTML = '';
+    filtered.forEach(j=>{
+      const chip = document.createElement('div');
+      chip.className = 'job-chip';
+      chip.innerHTML = `
+        <span class="phase-badge ${j.phase}">${phaseLabel(j.phase)}</span>
+        <div class="chip-title">${j.title}</div>
+        <div class="chip-company">${j.company}</div>
+        <div class="chip-loc">${j.location||''}</div>
+        <div class="chip-actions">
+          <button class="chip-btn" onclick="openEditModal('${j.id}')">Edit</button>
+          ${j.url?`<button class="chip-btn" onclick="window.open('${j.url}','_blank')">Link</button>`:''}
+          <button class="chip-btn" onclick="moveJob('${j.id}','left')">◀</button>
+          <button class="chip-btn" onclick="moveJob('${j.id}','right')">▶</button>
+          <button class="chip-btn del" onclick="deleteJobById('${j.id}')">✕</button>
+        </div>`;
+      col.appendChild(chip);
+    });
+    const add = document.createElement('div');
+    add.className = 'add-chip';
+    add.textContent = '+ Add job';
+    add.onclick = ()=>openAddModal(status);
+    col.appendChild(add);
+  });
+}
+
+const STATUSES = ['saved','applied','interview','offer','rejected'];
+function moveJob(id, dir) {
+  const j = jobs.find(x=>x.id===id);
+  if(!j) return;
+  const idx = STATUSES.indexOf(j.status);
+  const newIdx = dir==='right' ? Math.min(idx+1,4) : Math.max(idx-1,0);
+  if(newIdx===idx) return;
+  addLog(`Moved "${j.title}" to ${STATUSES[newIdx]}`);
+  j.status = STATUSES[newIdx];
+  save(); renderBoard();
+}
+
+function renderList() {
+  const container = document.getElementById('jobs-list-view');
+  let filtered = [...jobs];
+  if(listFilter==='p1'||listFilter==='p2'||listFilter==='p3'||listFilter==='p4') filtered = filtered.filter(j=>j.phase===listFilter);
+  else if(listFilter!=='all') filtered = filtered.filter(j=>j.status===listFilter);
+  if(!filtered.length){container.innerHTML='<div class="empty-state">No jobs match this filter.</div>';return;}
+  container.innerHTML = filtered.map(j=>`
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:4px;padding:.9rem 1rem;margin-bottom:.5rem;display:flex;align-items:center;gap:1rem;cursor:pointer" onclick="openEditModal('${j.id}')">
+      <div style="flex:1;min-width:0">
+        <div style="font-size:.82rem;font-weight:500;color:var(--text);margin-bottom:.15rem">${j.title}</div>
+        <div style="font-family:'Share Tech Mono',monospace;font-size:.65rem;color:var(--muted)">${j.company} · ${j.location||'—'}</div>
+      </div>
+      <span class="phase-badge ${j.phase}" style="position:static">${phaseLabel(j.phase)}</span>
+      <div style="font-family:'Share Tech Mono',monospace;font-size:.68rem;padding:3px 10px;border:1px solid;border-radius:2px;color:${statusColor(j.status)};border-color:${statusColor(j.status)}">${j.status.toUpperCase()}</div>
+      <div style="font-family:'Share Tech Mono',monospace;font-size:.62rem;color:var(--muted);width:72px;text-align:right">${j.date||'—'}</div>
+    </div>`).join('');
+}
+
+function filterList(f, el) {
+  listFilter = f;
+  document.querySelectorAll('#list-filters .filter-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  renderList();
+}
+
+function addLog(text) {
+  log.unshift({text, time: new Date().toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})});
+}
+
+function renderTimeline() {
+  const tl = document.getElementById('timeline-view');
+  if(!log.length){tl.innerHTML='<div class="empty-state">No activity yet.</div>';return;}
+  tl.innerHTML = log.map(e=>`
+    <div class="tl-item">
+      <div class="tl-date">${e.time}</div>
+      <div class="tl-dot" style="color:var(--green)"></div>
+      <div class="tl-content"><div class="tl-action">${e.text}</div></div>
+    </div>`).join('');
+}
+
+function openAddModal(status='saved') {
+  editingId = null;
+  document.getElementById('modal-title').textContent = 'Add New Job';
+  document.getElementById('f-title').value='';
+  document.getElementById('f-company').value='';
+  document.getElementById('f-location').value='';
+  document.getElementById('f-url').value='';
+  document.getElementById('f-salary').value='';
+  document.getElementById('f-notes').value='';
+  document.getElementById('f-status').value=status;
+  document.getElementById('f-phase').value='p1';
+  document.getElementById('f-date').value=new Date().toISOString().split('T')[0];
+  document.getElementById('delete-btn').style.display='none';
+  document.getElementById('job-modal').classList.add('open');
+}
+
+function openEditModal(id) {
+  const j = jobs.find(x=>x.id===id);
+  if(!j) return;
+  editingId = id;
+  document.getElementById('modal-title').textContent = 'Edit Job';
+  document.getElementById('f-title').value=j.title||'';
+  document.getElementById('f-company').value=j.company||'';
+  document.getElementById('f-location').value=j.location||'';
+  document.getElementById('f-url').value=j.url||'';
+  document.getElementById('f-salary').value=j.salary||'';
+  document.getElementById('f-notes').value=j.notes||'';
+  document.getElementById('f-status').value=j.status||'saved';
+  document.getElementById('f-phase').value=j.phase||'p1';
+  document.getElementById('f-date').value=j.date||'';
+  document.getElementById('delete-btn').style.display='inline-flex';
+  document.getElementById('job-modal').classList.add('open');
+}
+
+function closeModal() { document.getElementById('job-modal').classList.remove('open'); }
+
+function saveJob() {
+  const title = document.getElementById('f-title').value.trim();
+  const company = document.getElementById('f-company').value.trim();
+  if(!title||!company){alert('Title and company are required.');return;}
+  const data = {
+    id: editingId||uid(), title, company,
+    location: document.getElementById('f-location').value.trim(),
+    url: document.getElementById('f-url').value.trim(),
+    salary: document.getElementById('f-salary').value.trim(),
+    notes: document.getElementById('f-notes').value.trim(),
+    status: document.getElementById('f-status').value,
+    phase: document.getElementById('f-phase').value,
+    date: document.getElementById('f-date').value,
+  };
+  if(editingId){
+    const idx = jobs.findIndex(j=>j.id===editingId);
+    jobs[idx]=data;
+    addLog(`Updated "${title}" at ${company}`);
+  } else {
+    jobs.push(data);
+    addLog(`Added "${title}" at ${company}`);
+  }
+  save(); closeModal(); renderBoard();
+  if(document.getElementById('panel-list').classList.contains('active')) renderList();
+}
+
+function deleteJob() {
+  if(!editingId) return;
+  const j = jobs.find(x=>x.id===editingId);
+  if(j) addLog(`Deleted "${j.title}" at ${j.company}`);
+  jobs = jobs.filter(x=>x.id!==editingId);
+  save(); closeModal(); renderBoard();
+  if(document.getElementById('panel-list').classList.contains('active')) renderList();
+}
+
+function deleteJobById(id) {
+  const j = jobs.find(x=>x.id===id);
+  if(!confirm(`Delete "${j?.title}"?`)) return;
+  if(j) addLog(`Deleted "${j.title}" at ${j.company}`);
+  jobs = jobs.filter(x=>x.id!==id);
+  save(); renderBoard();
+}
+
+async function tailorCV(mode='tailor') {
+  const jd = document.getElementById('jd-input').value.trim();
+  if(!jd){alert('Please paste a job description first.');return;}
+  const btn = document.getElementById('tailor-btn');
+  const scoreBtn = document.getElementById('score-btn');
+  const result = document.getElementById('tailor-result');
+  const progress = document.getElementById('tailor-progress');
+  const activeBtn = mode === 'score' ? scoreBtn : btn;
+  activeBtn.textContent = mode === 'score' ? 'Scoring...' : 'Tailoring...';
+  activeBtn.disabled = true;
+  progress.style.width = '20%';
+  result.innerHTML = '<span class="tailor-placeholder">' + (mode==='score' ? 'Calculating ATS score...' : 'Analysing job description and tailoring your CV...') + '</span>';
+
+  try {
+    progress.style.width = '55%';
+    const res = await fetch('/api/claude', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ jd, mode })
+    });
+    const data = await res.json();
+    const text = data.result || data.error || 'No response received.';
+    progress.style.width = '100%';
+    result.style.whiteSpace = 'pre-wrap';
+    result.textContent = text;
+    document.getElementById('copy-btn').style.display='inline-flex';
+    if(mode==='tailor') document.getElementById('save-tailor-btn').style.display='inline-flex';
+  } catch(e) {
+    result.style.whiteSpace = 'pre-wrap';
+    result.textContent = 'Could not reach the AI function.\n\nMake sure you have:\n1. Deployed to Netlify (not just opened the HTML file locally)\n2. Added ANTHROPIC_API_KEY in Netlify → Site config → Environment variables\n3. The netlify/functions/claude.js file is in your project folder\n\nSee the setup instructions file for details.';
+  }
+  progress.style.width = '100%';
+  activeBtn.textContent = mode === 'score' ? 'ATS Score →' : 'Tailor CV →';
+  activeBtn.disabled = false;
+  setTimeout(()=>progress.style.width='0',2000);
+}
+
+function copyTailored() {
+  const text = document.getElementById('tailor-result').textContent;
+  navigator.clipboard.writeText(text).then(()=>{
+    const btn = document.getElementById('copy-btn');
+    btn.textContent = 'Copied!';
+    setTimeout(()=>btn.textContent='Copy Output',2000);
+  });
+}
+
+function saveTailoredJob() {
+  const title = document.getElementById('job-title-input').value.trim()||'Tailored Job';
+  openAddModal('applied');
+  document.getElementById('f-title').value = title;
+  document.getElementById('f-notes').value = document.getElementById('tailor-result').textContent.slice(0,500);
+}
+
+function filterByStatus(s) {
+  showPanel('list');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.querySelector('.nav-item[onclick*="list"]').classList.add('active');
+  filterList(s, document.querySelector(`#list-filters .filter-chip:nth-child(${STATUSES.indexOf(s)+2})`)||document.querySelector('#list-filters .filter-chip'));
+}
+
+// ── COVER LETTER ─────────────────────────────────────────────────
+function populateCLPills() {
+  const pills = document.getElementById('cl-job-pills');
+  if (!pills) return;
+  const saved = jobs.filter(j => j.status === 'saved' || j.status === 'applied');
+  if (!saved.length) return;
+  pills.innerHTML = saved.map(j =>
+    `<button class="filter-chip" onclick="fillCLFromJob('${j.id}')">${j.title} @ ${j.company}</button>`
+  ).join('');
+}
+
+function fillCLFromJob(id) {
+  const j = jobs.find(x => x.id === id);
+  if (!j) return;
+  document.getElementById('cl-company').value = j.company || '';
+  document.getElementById('cl-title').value = j.title || '';
+  if (j.notes) document.getElementById('cl-jd').value = j.notes;
+}
+
+async function draftCoverLetter(override) {
+  const company = document.getElementById('cl-company').value.trim();
+  const title = document.getElementById('cl-title').value.trim();
+  const jd = document.getElementById('cl-jd').value.trim();
+  if (!company || !title || !jd) { alert('Company name, job title, and job description are required.'); return; }
+
+  const lang = override === 'anschreiben' ? 'german' : document.getElementById('cl-lang').value;
+  const tone = document.getElementById('cl-tone').value;
+  const length = document.getElementById('cl-length').value;
+  const focus = document.getElementById('cl-focus').value;
+  const manager = document.getElementById('cl-manager').value.trim();
+  const emphasis = document.getElementById('cl-emphasis').value.trim();
+
+  const btn = override === 'anschreiben' ? document.getElementById('cl-de-btn') : document.getElementById('cl-btn');
+  const result = document.getElementById('cl-result');
+  const progress = document.getElementById('cl-progress');
+  btn.textContent = 'Drafting...'; btn.disabled = true;
+  progress.style.width = '25%';
+  result.innerHTML = '<span class="tailor-placeholder">Claude is crafting your cover letter...</span>';
+
+  try {
+    progress.style.width = '60%';
+    const res = await fetch('/api/claude', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jd, mode: 'cover_letter', meta: { company, title, manager, lang, tone, length, focus, emphasis } })
+    });
+    const data = await res.json();
+    const text = data.result || data.error || 'No response received.';
+    progress.style.width = '100%';
+    result.style.whiteSpace = 'pre-wrap';
+    result.textContent = text;
+    document.getElementById('cl-copy-btn').style.display = 'inline-flex';
+    document.getElementById('cl-dl-btn').style.display = 'inline-flex';
+    document.getElementById('cl-regen-btn').style.display = 'inline-flex';
+    addLog(`Drafted cover letter for ${title} @ ${company}`);
+  } catch (e) {
+    result.style.whiteSpace = 'pre-wrap';
+    result.textContent = 'Could not reach the AI function.\n\nEnsure:\n1. Deployed to Netlify (not opened locally)\n2. ANTHROPIC_API_KEY set in Netlify environment variables\n3. netlify/functions/claude.js is present in your project';
+  }
+  progress.style.width = '100%';
+  btn.textContent = override === 'anschreiben' ? 'German Anschreiben →' : 'Draft Cover Letter →';
+  btn.disabled = false;
+  setTimeout(() => progress.style.width = '0', 2000);
+}
+
+function copyCL() {
+  const text = document.getElementById('cl-result').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('cl-copy-btn');
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy Letter', 2000);
+  });
+}
+
+function downloadCL() {
+  const text = document.getElementById('cl-result').textContent;
+  const company = document.getElementById('cl-company').value.trim().replace(/\s+/g,'_');
+  const title = document.getElementById('cl-title').value.trim().replace(/\s+/g,'_');
+  const blob = new Blob([text], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Cover_Letter_${company}_${title}.txt`;
+  a.click();
+}
+
+function regenerateCL() {
+  document.getElementById('cl-result').innerHTML = '<span class="tailor-placeholder">Regenerating...</span>';
+  document.getElementById('cl-copy-btn').style.display = 'none';
+  document.getElementById('cl-dl-btn').style.display = 'none';
+  document.getElementById('cl-regen-btn').style.display = 'none';
+  draftCoverLetter();
+}
+
+const _origShowPanel = showPanel;
+document.getElementById('job-modal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal();});
+</script>
+</body>
+</html>
